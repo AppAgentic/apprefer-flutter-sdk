@@ -31,6 +31,48 @@ void main() {
     });
   }
 
+  test(
+    'explicit unanswered choice persists before configure without granting',
+    () async {
+      await AppReferSDK.setTrackingConsentState(
+        AppReferTrackingConsent.undetermined,
+      );
+      expect(await TrackingConsent.current(), 'undetermined');
+      await AppReferSDK.disposeForTesting();
+      expect(await TrackingConsent.current(), 'undetermined');
+      expect(TrackingConsent.allowed(await TrackingConsent.current()), isFalse);
+      final requests = <http.Request>[];
+      await http.runWithClient(
+        () async {
+          await AppReferSDK.configure(const AppReferConfig(apiKey: 'pk'));
+        },
+        () => MockClient((r) async {
+          requests.add(r);
+          return http.Response('{}', 200);
+        }),
+      );
+      final configure = requests.singleWhere(
+        (r) => r.url.path == '/api/track/configure',
+      );
+      expect(configure.url.origin, 'https://apprefer.com');
+      final body = jsonDecode(configure.body) as Map<String, dynamic>;
+      expect(body['tracking_consent'], 'undetermined');
+      expect(body.containsKey('gaid'), isFalse);
+      expect(body.containsKey('idfa'), isFalse);
+      for (final state in AppReferTrackingConsent.values) {
+        await AppReferSDK.setTrackingConsentState(state);
+        expect(await TrackingConsent.current(), state.name);
+        expect(
+          TrackingConsent.allowed(state.name),
+          state == AppReferTrackingConsent.granted,
+        );
+      }
+      await AppReferSDK.setTrackingConsent(null);
+      expect(await TrackingConsent.current(), isNull);
+      expect(TrackingConsent.allowed(null), isTrue);
+    },
+  );
+
   test('persisted Android choice and legacy reset', () async {
     expect(await TrackingConsent.current(), isNull);
     await TrackingConsent.set(false);

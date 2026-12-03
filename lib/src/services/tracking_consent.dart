@@ -2,6 +2,9 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// A truthful Android tracking choice. An unanswered choice is not a denial.
+enum AppReferTrackingConsent { undetermined, denied, granted }
+
 /// ATT is read without ever prompting. Android remains legacy until set.
 class TrackingConsent {
   static const consentKey = 'apprefer_tracking_consent';
@@ -41,6 +44,12 @@ class TrackingConsent {
     } else {
       await prefs.setString(consentKey, granted ? 'granted' : 'denied');
     }
+  }
+
+  static Future<void> setState(AppReferTrackingConsent state) async {
+    if (Platform.isIOS) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(consentKey, state.name);
   }
 
   static List<String> hosts(String? consent, List<String> legacy) =>
