@@ -27,3 +27,5 @@ export 'src/engagement/apprefer_engagement.dart'
     hide engagementChannel, engagementStampKey;
 
 export 'src/billing/offerings.dart';
+
+export 'src/services/tracking_consent.dart' show AppReferTrackingConsent;
