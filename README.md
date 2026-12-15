@@ -774,6 +774,13 @@ On Android, call `setTrackingConsent(true)` or `setTrackingConsent(false)`
 with your app's choice. The choice persists across launches. Until set (or after
 passing `null`), requests omit `tracking_consent` and retain legacy routing.
 
+If your app has not yet asked (for example a UK/EEA user who hasn't answered
+your consent screen), record that honestly with
+`await AppReferSDK.setTrackingConsentState(AppReferTrackingConsent.undetermined)`.
+It is treated like denied (no GAID, first-party matching only, nothing
+forwarded to ad networks) until you set `granted` or `denied`. Don't pass
+`null` for this: `null` means legacy and collects the GAID.
+
 ```dart
 // Android: persist the app's tracking choice (null restores legacy routing).
 await AppReferSDK.setTrackingConsent(false);

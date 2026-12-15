@@ -698,7 +698,19 @@ class AppReferSDK with WidgetsBindingObserver {
     });
   }
 
+  /// Record an explicit Android choice before configure, including an unanswered
+  /// choice. Undetermined and denied prevent advertising ID collection. iOS
+  /// continues to read ATT and ignores this setter.
+  static Future<void> setTrackingConsentState(
+    AppReferTrackingConsent state,
+  ) async {
+    await TrackingConsent.setState(state);
+    await trackingConsentDidChange();
+  }
+
   /// Android app permission; iOS always reads ATT without prompting.
+  /// Passing null restores legacy behavior, including advertising ID collection.
+  /// Use setTrackingConsentState(undetermined) for an unanswered choice.
   static Future<void> setTrackingConsent(bool? granted) async {
     await TrackingConsent.set(granted);
     await trackingConsentDidChange();
