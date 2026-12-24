@@ -115,7 +115,7 @@ void main() {
 
   test('an event tracked before the queue is cleared never enters it afterwards', () async {
     final queue = EventQueue((_) async => 200, () => true);
-    final before = queue.generation;
+    final before = queue.clears;
     await queue.clear();
     expect(
       await queue.enqueue({'event_name': 'late'}, trackedIn: before),

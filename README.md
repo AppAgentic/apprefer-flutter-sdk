@@ -178,7 +178,7 @@ dependencies:
   apprefer:
     git:
       url: https://github.com/AppAgentic/apprefer-flutter-sdk.git
-      ref: 0.9.3
+      ref: 0.15.0
 ```
 
 Then run `flutter pub get`.

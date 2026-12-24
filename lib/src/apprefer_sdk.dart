@@ -583,7 +583,7 @@ class AppReferSDK with WidgetsBindingObserver {
       // Everything that says who and when is taken before the first await, so an account
       // switch or a cleared queue meanwhile can't change what this event belongs to.
       final userId = sdk._storage.getUserId();
-      final queueGeneration = sdk._events.generation;
+      final queueClears = sdk._events.clears;
       final trackedAt = DateTime.now().millisecondsSinceEpoch;
       // Only a stamp is queued; the credential is added at send time while current.
       final stamp = engagement.eventStamp(eventName, sdk._config.apiKey);
@@ -605,7 +605,7 @@ class AppReferSDK with WidgetsBindingObserver {
       if (epoch != sdk._generation) return AppReferEventResult.dropped;
       final result = await sdk._events.enqueue(
         body,
-        trackedIn: queueGeneration,
+        trackedIn: queueClears,
       );
       if ((revenue ?? 0) > 0 ||
           ConversionValue.trialEvents.contains(eventName)) {
