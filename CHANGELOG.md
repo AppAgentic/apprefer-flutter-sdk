@@ -2,6 +2,10 @@
 
 - Every event now carries the app version and build it happened on (`app_version`, `app_build`). They are saved with the event when it is tracked, so one sent later, after the app was updated, keeps its original version. Left out when unknown. Nothing to change in your app.
 
+## 0.14.2
+
+- `AppReferSDK.setTrackingConsentState(AppReferTrackingConsent)` records an explicit Android choice, including `undetermined` for a user who hasn't answered yet. Undetermined and denied send no GAID, use first-party matching only and are never forwarded to ad networks. `setTrackingConsent(bool?)` is unchanged (`null` still restores legacy collection). iOS keeps reading ATT and ignores the setter. Matches Android and React Native 0.14.2.
+
 ## 0.14.0 (candidate, not published)
 
 - Support: `send(text, {subject, appContext})` starts a new conversation without showing the chat (for your own "Report a problem" form) and returns its id. It uses the same session, profile, reset and 401 handling as the chat's composer; one client message id per call; transport failures (network, timeout), 408, 429 and 5xx are retried twice with that id (about 0.5 s and 1.5 s), then thrown. A locked secure store, a missing key or a malformed answer is thrown at once. The account generation is taken when `send` is called, so a reset or account switch while device details load or a retry waits ends it with the reset error and nothing is posted for the next account. Empty text throws a `SupportException`.
