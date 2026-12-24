@@ -44,6 +44,7 @@ class EventQueue {
 
   static const key = 'apprefer_pending_events';
   int _generation = 0;
+  int _clears = 0;
   bool _running = false;
   Timer? _timer;
   Future<void> _writes = Future.value();
@@ -94,6 +95,7 @@ class EventQueue {
 
   Future<void> clear() async {
     _generation++;
+    _clears++;
     _running = false;
     _timer?.cancel();
     await _serial(() async {
@@ -103,8 +105,18 @@ class EventQueue {
     });
   }
 
-  Future<AppReferEventResult> enqueue(Map<String, dynamic> body) async {
+  /// Taken when an event is tracked and passed to [enqueue]: a queue cleared
+  /// meanwhile drops the event instead of accepting it (a new configure alone doesn't).
+  int get clears => _clears;
+
+  Future<AppReferEventResult> enqueue(
+    Map<String, dynamic> body, {
+    int? trackedIn,
+  }) async {
     try {
+      if (trackedIn != null && trackedIn != _clears) {
+        return AppReferEventResult.dropped;
+      }
       if (!enabled()) {
         if (discard()) await clear();
         return AppReferEventResult.dropped;

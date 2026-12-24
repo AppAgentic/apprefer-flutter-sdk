@@ -11,6 +11,26 @@ class AppReferDeviceInfo {
 
   AppReferDeviceInfo({required AppReferLogger logger}) : _logger = logger;
 
+  Future<Map<String, String>>? _version;
+
+  /// The running app's version and build, saved with every event when it is tracked, so an
+  /// event sent later (offline, retried, after an update) still says which version it
+  /// happened on. Read once; a failed read is tried again on the next event.
+  Future<Map<String, String>> appVersionFields() => _version ??= _readVersion();
+
+  Future<Map<String, String>> _readVersion() async {
+    try {
+      final info = await PackageInfo.fromPlatform();
+      return {
+        if (info.version.isNotEmpty) 'app_version': info.version,
+        if (info.buildNumber.isNotEmpty) 'app_build': info.buildNumber,
+      };
+    } catch (_) {
+      _version = null;
+      return const {};
+    }
+  }
+
   Future<Map<String, dynamic>> getDeviceInfo() async {
     try {
       final deviceInfoPlugin = DeviceInfoPlugin();

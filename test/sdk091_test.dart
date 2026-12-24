@@ -113,6 +113,18 @@ void main() {
     },
   );
 
+  test('an event tracked before the queue is cleared never enters it afterwards', () async {
+    final queue = EventQueue((_) async => 200, () => true);
+    final before = queue.clears;
+    await queue.clear();
+    expect(
+      await queue.enqueue({'event_name': 'late'}, trackedIn: before),
+      AppReferEventResult.dropped,
+    );
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString(EventQueue.key), isNull);
+  });
+
   test('anonymous and internal payloads omit app_user_id', () async {
     final bodies = <Map<String, dynamic>>[];
     await http.runWithClient(

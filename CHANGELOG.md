@@ -1,3 +1,7 @@
+## 0.15.0
+
+- Every event now carries the app version and build it happened on (`app_version`, `app_build`). They are saved with the event when it is tracked, so one sent later, after the app was updated, keeps its original version. Left out when unknown. Nothing to change in your app.
+
 ## 0.14.2
 
 - `AppReferSDK.setTrackingConsentState(AppReferTrackingConsent)` records an explicit Android choice, including `undetermined` for a user who hasn't answered yet. Undetermined and denied send no GAID, use first-party matching only and are never forwarded to ad networks. `setTrackingConsent(bool?)` is unchanged (`null` still restores legacy collection). iOS keeps reading ATT and ignores the setter. Matches Android and React Native 0.14.2.
