@@ -103,8 +103,18 @@ class EventQueue {
     });
   }
 
-  Future<AppReferEventResult> enqueue(Map<String, dynamic> body) async {
+  /// Taken when an event is tracked and passed to [enqueue]: a queue cleared or replaced
+  /// meanwhile drops the event instead of accepting it.
+  int get generation => _generation;
+
+  Future<AppReferEventResult> enqueue(
+    Map<String, dynamic> body, {
+    int? trackedIn,
+  }) async {
     try {
+      if (trackedIn != null && trackedIn != _generation) {
+        return AppReferEventResult.dropped;
+      }
       if (!enabled()) {
         if (discard()) await clear();
         return AppReferEventResult.dropped;

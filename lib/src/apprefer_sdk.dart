@@ -580,24 +580,33 @@ class AppReferSDK with WidgetsBindingObserver {
         return AppReferEventResult.dropped;
       }
 
-      final userId = sdk._storage.getUserId(); // snapshot before awaiting
+      // Everything that says who and when is taken before the first await, so an account
+      // switch or a cleared queue meanwhile can't change what this event belongs to.
+      final userId = sdk._storage.getUserId();
+      final queueGeneration = sdk._events.generation;
+      final trackedAt = DateTime.now().millisecondsSinceEpoch;
+      // Only a stamp is queued; the credential is added at send time while current.
+      final stamp = engagement.eventStamp(eventName, sdk._config.apiKey);
       final deviceId = await sdk._storage.getDeviceId();
+      final version = await sdk._deviceInfo.appVersionFields();
       final body = <String, dynamic>{
         'device_id': deviceId,
         'event_name': eventName,
+        'tracked_at': trackedAt,
+        ...version,
         if (!eventName.startsWith('_') && userId != null) 'app_user_id': userId,
         if (properties != null) 'properties': properties,
         if (revenue != null) 'revenue': revenue,
         if (currency != null) 'currency': currency,
-        // Only a stamp is queued; the credential is added at send time while current.
-        if (engagement.eventStamp(eventName, sdk._config.apiKey)
-            case final stamp?)
-          engagementStampKey: stamp,
+        if (stamp != null) engagementStampKey: stamp,
       };
 
       sdk._logger.info('Tracking event: $eventName');
       if (epoch != sdk._generation) return AppReferEventResult.dropped;
-      final result = await sdk._events.enqueue(body);
+      final result = await sdk._events.enqueue(
+        body,
+        trackedIn: queueGeneration,
+      );
       if ((revenue ?? 0) > 0 ||
           ConversionValue.trialEvents.contains(eventName)) {
         unawaited(sdk._conversion.refresh(force: true));
