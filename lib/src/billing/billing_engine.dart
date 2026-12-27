@@ -905,6 +905,7 @@ class BillingEngine {
           purchase,
           appUserId: waiter?.appUserId,
           intent: waiter?.intent,
+          purchaseIntent: waiter != null,
         );
         waiter?.completer.complete(
           PurchaseResult(PurchaseOutcome.purchased, purchase.details, info),
@@ -946,13 +947,14 @@ class BillingEngine {
     StorePurchase purchase, {
     String? appUserId,
     PurchaseIntent? intent,
+    bool purchaseIntent = false,
   }) {
     final key = '${purchase.store.value}:${purchase.id}';
     final running = _inFlight[key];
     if (running != null) return running;
     // A block body: `=> _inFlight.remove(key)` would return this very future
     // to whenComplete, which would then wait on itself.
-    final future = _process(purchase, appUserId, intent).whenComplete(() {
+    final future = _process(purchase, appUserId, intent, purchaseIntent).whenComplete(() {
       _inFlight.remove(key);
     });
     _inFlight[key] = future;
@@ -963,6 +965,7 @@ class BillingEngine {
     StorePurchase purchase,
     String? initiator,
     PurchaseIntent? suppliedIntent,
+    bool purchaseIntent,
   ) async {
     try {
       await _awaitPendingBinding(purchase.productId);
@@ -1054,6 +1057,7 @@ class BillingEngine {
         deviceId,
         fields,
         sendableAttributes(attributes, linked: deviceId != null),
+        purchase: purchaseIntent || intent != null,
         presentedOfferingContext: intent?.presentedOfferingContext,
         bucketId: intent?.bucketId,
       );
@@ -1093,6 +1097,7 @@ class BillingEngine {
           user,
           deviceId,
           e,
+          purchaseIntent: purchaseIntent || intent != null,
           context: intent?.presentedOfferingContext,
           bucketId: intent?.bucketId,
         );
@@ -1213,6 +1218,7 @@ class BillingEngine {
     String? deviceId,
     AppReferBillingException error, {
     bool restore = false,
+    bool purchaseIntent = false,
     bool attempted = true,
     PresentedOfferingContext? context,
     String? bucketId,
@@ -1230,6 +1236,7 @@ class BillingEngine {
         presentedOfferingContext: context,
         bucketId: bucketId,
         restore: restore,
+        purchase: purchaseIntent,
       ),
     );
     return _secureQueued(purchase);
@@ -1756,6 +1763,7 @@ class BillingEngine {
           entry.storeFields,
           const {},
           restore: entry.restore,
+          purchase: entry.purchase,
           presentedOfferingContext: entry.presentedOfferingContext,
           bucketId: entry.bucketId,
         );

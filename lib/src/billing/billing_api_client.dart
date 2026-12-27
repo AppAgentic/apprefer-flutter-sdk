@@ -42,9 +42,13 @@ class RecordPurchase extends BillingEndpoint {
   final Map<String, String> attributes;
 
   /// True only for Restore Purchases: it lets the server move a purchase that
-  /// already belongs to another app user to this one. Purchases and store
-  /// updates (renewals included) never set it.
+  /// already belongs to another app user to this one.
   final bool restore;
+
+  /// True only for a purchase the user started: the server may move ownership
+  /// when a new transaction follows the end of the previous period. Store
+  /// updates and renewals never set it.
+  final bool purchase;
   final PresentedOfferingContext? presentedOfferingContext;
   final String? bucketId;
   const RecordPurchase(
@@ -53,6 +57,7 @@ class RecordPurchase extends BillingEndpoint {
     this.storeFields,
     this.attributes, {
     this.restore = false,
+    this.purchase = false,
     this.presentedOfferingContext,
     this.bucketId,
   });
@@ -139,6 +144,7 @@ class BillingApiClient {
         :final storeFields,
         :final attributes,
         :final restore,
+        :final purchase,
         :final presentedOfferingContext,
         :final bucketId,
       ):
@@ -149,6 +155,7 @@ class BillingApiClient {
           if (appreferId != null) 'appreferId': appreferId,
           if (attributes.isNotEmpty) 'attributes': attributes,
           if (restore) 'restore': true,
+          if (purchase) 'purchase': true,
           if (presentedOfferingContext != null)
             'presentedOfferingContext': presentedOfferingContext.toJson(),
           if (bucketId != null) 'bucketId': bucketId,

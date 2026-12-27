@@ -178,7 +178,7 @@ dependencies:
   apprefer:
     git:
       url: https://github.com/AppAgentic/apprefer-flutter-sdk.git
-      ref: 0.15.0
+      ref: 0.16.0
 ```
 
 Then run `flutter pub get`.
@@ -340,7 +340,7 @@ switch (result.outcome) {
 final info = await AppReferBilling.restorePurchases(); // AppStore.sync() on iOS + sends every owned purchase
 ```
 
-Only `restorePurchases()` sends a purchase as a restore, which lets AppRefer move a purchase owned by another app user to the one signed in. Purchases, renewals and other store updates never move ownership: each is recorded for the user who started it (or whose account token it carries). On iOS, if the App Store's restored transactions don't arrive in time while the device has active ones, `restorePurchases()` throws instead of reporting an empty restore.
+Only `restorePurchases()` sends a purchase as a restore, which lets AppRefer move any purchase to the one signed in. A purchase started in the app also carries its purchase intent: when it is a new transaction after the previous period ended, it moves ownership to that buyer. Background updates and automatic renewals never move ownership: each is recorded for the user who started it (or whose account token it carries). On iOS, if the App Store's restored transactions don't arrive in time while the device has active ones, `restorePurchases()` throws instead of reporting an empty restore.
 
 `purchase` sets the store account identifier to the customer's AppRefer account token (Apple `appAccountToken`, Google `obfuscatedAccountId`), sends the purchase to AppRefer (the StoreKit 2 signed transaction on iOS, the purchase token on Android) and only then completes it with the store; Google consumables are consumed at that point. On Google Play a subscription returns one `ProductDetails` per base plan / offer. Offers: `purchase(product, promotionalOffer: SK2PromotionalOffer(...))` or `winBackOfferId:` on iOS, `changeSubscriptionParam: ChangeSubscriptionParam(...)` for Google upgrades and downgrades.
 
@@ -382,7 +382,7 @@ A paying user is never locked out because AppRefer is down:
 
 ### Migrating from RevenueCat
 
-**No RevenueCat data export is needed.** On first billing configure for each install and user, AppRefer imports the store's active purchases in the background, including already-acknowledged Google Play purchases. Logging in as a new user runs the import for that user. Each purchase is sent without `restore: true`, so it fills unowned purchases and records state without transferring purchases already owned by another user. The completion flag is saved only after every purchase is accepted or durably queued for retry. Migration never finishes, acknowledges or consumes a purchase on device; retry uploads use the same rule. Purchases older than 24 hours update state without an ad conversion. Keep the same app user IDs and configure store notifications for renewals.
+**No RevenueCat data export is needed.** On first billing configure for each install and user, AppRefer imports the store's active purchases in the background, including already-acknowledged Google Play purchases. Logging in as a new user runs the import for that user. Each purchase is sent without `restore: true` or `purchase: true`, so it fills unowned purchases and records state without transferring purchases already owned by another user. The completion flag is saved only after every purchase is accepted or durably queued for retry. Migration never finishes, acknowledges or consumes a purchase on device; retry uploads use the same rule. Purchases older than 24 hours update state without an ad conversion. Keep the same app user IDs and configure store notifications for renewals.
 
 | RevenueCat (`purchases_flutter`) | AppRefer Billing |
 |---|---|

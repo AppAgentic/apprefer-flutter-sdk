@@ -112,6 +112,21 @@ void main() {
       });
     });
 
+    test('purchase intent is sent only when set', () {
+      final plain = BillingApiClient.makeRequest(
+        const RecordPurchase('u1', null, {'store': 'app_store', 'signedTransaction': 'jws'}, {}),
+        'https://x.com',
+        'k',
+      );
+      final bought = BillingApiClient.makeRequest(
+        const RecordPurchase('u1', null, {'store': 'app_store', 'signedTransaction': 'jws'}, {}, purchase: true),
+        'https://x.com',
+        'k',
+      );
+      expect(jsonDecode(plain.body).containsKey('purchase'), isFalse);
+      expect(jsonDecode(bought.body)['purchase'], isTrue);
+    });
+
     test('identify', () {
       final r = BillingApiClient.makeRequest(
         const Identify(r'$ARAnon:X', 'u1'),
