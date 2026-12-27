@@ -18,6 +18,9 @@ class PendingPurchase {
 
   /// Queued by Restore Purchases, so the retry is still sent as a restore.
   final bool restore;
+
+  /// The user started this purchase in the app, so a retry keeps its purchase intent.
+  final bool purchase;
   final bool migrationOnly;
   final PresentedOfferingContext? presentedOfferingContext;
   final String? bucketId;
@@ -31,6 +34,7 @@ class PendingPurchase {
     required this.enqueuedAt,
     this.attempts = 1,
     this.restore = false,
+    this.purchase = false,
     this.migrationOnly = false,
     this.presentedOfferingContext,
     this.bucketId,
@@ -43,6 +47,7 @@ class PendingPurchase {
     int? attempts,
     DateTime? enqueuedAt,
     bool? restore,
+    bool? purchase,
   }) => PendingPurchase(
     transactionId: transactionId,
     productId: productId,
@@ -52,6 +57,7 @@ class PendingPurchase {
     enqueuedAt: enqueuedAt ?? this.enqueuedAt,
     attempts: attempts ?? this.attempts,
     restore: restore ?? this.restore,
+    purchase: purchase ?? this.purchase,
     migrationOnly: migrationOnly,
     presentedOfferingContext: presentedOfferingContext,
     bucketId: bucketId,
@@ -68,6 +74,7 @@ class PendingPurchase {
     'enqueuedAtMs': enqueuedAt.millisecondsSinceEpoch,
     'attempts': attempts,
     if (restore) 'restore': true,
+    if (purchase) 'purchase': true,
     if (presentedOfferingContext != null)
       'presentedOfferingContext': presentedOfferingContext!.toJson(),
     if (bucketId != null) 'bucketId': bucketId,
@@ -104,6 +111,7 @@ class PendingPurchase {
       enqueuedAt: DateTime.fromMillisecondsSinceEpoch(ms.round()),
       attempts: json['attempts'] is int ? json['attempts'] as int : 1,
       restore: json['restore'] == true,
+      purchase: json['purchase'] == true,
       migrationOnly: json['migrationOnly'] == true,
     );
   }
@@ -238,7 +246,7 @@ class PendingPurchaseQueue {
     );
     if (index >= 0) {
       final old = _entries[index];
-      final owner = entry.restore ? entry : old;
+      final owner = entry.restore || (entry.purchase && !old.purchase && !old.restore) ? entry : old;
       _entries[index] = PendingPurchase(
         transactionId: old.transactionId,
         productId: old.productId,
@@ -248,6 +256,7 @@ class PendingPurchaseQueue {
         enqueuedAt: old.enqueuedAt,
         attempts: old.attempts + entry.attempts,
         restore: old.restore || entry.restore,
+        purchase: old.restore && !entry.restore ? old.purchase : old.purchase || entry.purchase,
         migrationOnly: old.migrationOnly && entry.migrationOnly,
         presentedOfferingContext:
             owner.presentedOfferingContext ?? entry.presentedOfferingContext,

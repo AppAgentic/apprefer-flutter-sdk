@@ -148,6 +148,7 @@ void main() {
         expect(result.outcome, PurchaseOutcome.purchased);
         expect(h.store.completed, contains('t2'));
         expect(sentUser(h), 'u1', reason: 'the initiator, not the intent');
+        expect(h.server.bodiesFor(purchases).single['purchase'], isTrue);
         final stored = storedIntents(h.prefs);
         expect(stored, hasLength(1), reason: 'neither used nor dropped');
         expect(stored.single['appUserId'], 'u1');

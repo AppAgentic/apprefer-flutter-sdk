@@ -310,7 +310,7 @@ void main() {
       },
     );
 
-    test('purchase() and store updates never send it', () async {
+    test('purchase() sends the purchase intent, store updates do not', () async {
       final h = await Harness.create(server: FakeServer()..online());
       h.engine.listen();
       h.store.onBuy = (product, _) =>
@@ -324,6 +324,8 @@ void main() {
       final bodies = h.server.bodiesFor(purchases);
       expect(bodies, hasLength(2));
       expect(bodies.every((b) => !b.containsKey('restore')), isTrue);
+      expect(bodies.first['purchase'], isTrue);
+      expect(bodies.last.containsKey('purchase'), isFalse);
     });
 
     test('a queued restore is retried as a restore', () async {
@@ -351,6 +353,47 @@ void main() {
       final bodies = h.server.bodiesFor(purchases);
       expect(bodies, hasLength(2));
       expect(bodies.every((b) => b['restore'] == true), isTrue);
+    });
+
+    test('a queued restore keeps its buyer when a later purchase arrives', () async {
+      final h = await Harness.create();
+      await h.queue.add(PendingPurchase(
+        transactionId: 'p1', productId: 'pro_yearly', appUserId: 'C', appreferId: null,
+        storeFields: const {'store': 'app_store', 'signedTransaction': 'jws'}, enqueuedAt: now,
+        attempts: 0, restore: true,
+      ));
+      await h.queue.add(PendingPurchase(
+        transactionId: 'p1', productId: 'pro_yearly', appUserId: 'B', appreferId: null,
+        storeFields: const {'store': 'app_store', 'signedTransaction': 'jws'}, enqueuedAt: now,
+        attempts: 0, purchase: true,
+      ));
+      expect(h.queue.entries.single.appUserId, 'C');
+      expect(h.queue.entries.single.restore, isTrue);
+    });
+
+    test('a purchase intent takes over an earlier background queue owner', () async {
+      final h = await Harness.create();
+      h.queue.add(PendingPurchase(
+        transactionId: 'p1',
+        productId: 'pro_yearly',
+        appUserId: 'A',
+        appreferId: null,
+        storeFields: const {'store': 'app_store', 'signedTransaction': 'jws'},
+        enqueuedAt: now,
+        attempts: 0,
+      ));
+      await h.queue.add(PendingPurchase(
+        transactionId: 'p1',
+        productId: 'pro_yearly',
+        appUserId: 'B',
+        appreferId: null,
+        storeFields: const {'store': 'app_store', 'signedTransaction': 'jws'},
+        enqueuedAt: now,
+        attempts: 0,
+        purchase: true,
+      ));
+      expect(h.queue.entries.single.appUserId, 'B');
+      expect(h.queue.entries.single.purchase, isTrue);
     });
 
     test('a later normal upload does not clear a queued restore', () async {
